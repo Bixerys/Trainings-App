@@ -62,6 +62,14 @@
       .chiplist { display: flex; flex-wrap: wrap; gap: 6px; }
       .chip { border: none; border-radius: 99px; padding: 7px 12px; font-size: 12px; background: #1e293b; color: #cbd5e1; font-weight: 600; }
       .chip.on { background: #10b981; color: #020617; font-weight: 800; }
+      .exedit { display: none; margin-top: 10px; text-align: left; }
+      .exrow { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
+      .exrow input { border: none; border-radius: 8px; background: #1e293b; color: #e2e8f0; padding: 8px; font-size: 13px; min-width: 0; font-family: inherit; }
+      .exrow .exicon { width: 46px; text-align: center; flex: none; }
+      .exrow .exnamein { flex: 1; }
+      .exrow .excue { flex: 2; }
+      .exrow .exdel { border: none; border-radius: 8px; background: #1e293b; color: #f87171; font-size: 15px; padding: 8px 10px; flex: none; }
+      .exbtns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
       .safety { font-size: 10.5px; color: #64748b; margin-top: 12px; line-height: 1.6; }
     </style>
   </head>
@@ -111,6 +119,14 @@
       <div class="chips">
         <div class="lbl">Session-Ablauf · Übung antippen zum Springen</div>
         <div class="chiplist" id="chips"></div>
+        <div class="exedit" id="exedit"></div>
+        <div class="exbtns">
+          <button class="chip" id="exmanage">✏️ Übungen bearbeiten</button>
+          <button class="chip" id="exadd" style="display:none">＋ Übung hinzufügen</button>
+          <button class="chip" id="exsave" style="display:none">💾 Speichern</button>
+          <button class="chip" id="excancel" style="display:none">Abbrechen</button>
+          <button class="chip" id="exreset" style="display:none">↺ Standard laden</button>
+        </div>
         <p class="safety">
           Durchatmen, nicht pressen. Stechende Schmerzen, Brustschmerz oder Schwindel = sofort stoppen.
           Bei Herz-, Blutdruck- oder Gelenkproblemen vorher ärztlich abklären.
@@ -119,7 +135,7 @@
     </div>
 
     <script>
-      var EX = [
+      var DEFAULT_EX = [
         { short: "Wall Hold", icon: "🧱", name: "Wall Hold (Wandsitz)",
           cue: "Rücken an die Wand, Oberschenkel waagerecht, Knie ~90°. Durchatmen!" },
         { short: "Calf Hold", icon: "🦵", name: "Heavy Calf Hold (Waden-Halt)",
@@ -133,6 +149,24 @@
         { short: "Hang", icon: "🏋️", name: "Dead Hang",
           cue: "An der Stange hängen, Arme gestreckt. Locker bleiben, weiteratmen." }
       ];
+      var LS_KEY = "sehnen-timer-ex-v1";
+      function loadEX() {
+        try {
+          var raw = localStorage.getItem(LS_KEY);
+          if (raw) {
+            var arr = JSON.parse(raw);
+            if (Array.isArray(arr) && arr.length && arr.every(function (e) {
+              return e && typeof e.short === "string" && e.short.length > 0;
+            })) {
+              return arr.map(function (e) {
+                return { short: e.short, icon: e.icon || "💪", name: e.name || e.short, cue: e.cue || "" };
+              });
+            }
+          }
+        } catch (e) {}
+        return DEFAULT_EX.map(function (e) { return { short: e.short, icon: e.icon, name: e.name, cue: e.cue }; });
+      }
+      var EX = loadEX();
       var PREP = 15;
       var cfg = { hold: 30, rest: 60, sets: 3 };
       var idx = 0, remaining = 0, running = false, done = false;
@@ -340,19 +374,89 @@
       buildCfg("cfgRest", [45, 60, 90], "rest", "on-r");
       buildCfg("cfgSets", [2, 3, 4], "sets", "on-s");
 
-      var chipBox = document.getElementById("chips").querySelector(".chiplist");
-      EX.forEach(function (e, i) {
-        var c = document.createElement("button");
-        c.className = "chip";
-        c.textContent = e.icon + " " + e.short;
-        c.onclick = function () {
-          var first = segs.findIndex(function (s) { return s.ex.short === e.short; });
-          idx = first; remaining = segs[first].secs; beeped = {}; done = false;
-          if (running) endAt = Date.now() + remaining * 1000;
-          render();
-        };
-        chipBox.appendChild(c);
-      });
+      function buildChips() {
+        var chipBox = document.getElementById("chips");
+        chipBox.innerHTML = "";
+        EX.forEach(function (e) {
+          var c = document.createElement("button");
+          c.className = "chip";
+          c.textContent = e.icon + " " + e.short;
+          c.onclick = function () {
+            var first = segs.findIndex(function (s) { return s.ex === e; });
+            if (first < 0) return;
+            idx = first; remaining = segs[first].secs; beeped = {}; done = false;
+            if (running) endAt = Date.now() + remaining * 1000;
+            render();
+          };
+          chipBox.appendChild(c);
+        });
+      }
+      buildChips();
+
+      function saveEX(list) {
+        EX = list;
+        try { localStorage.setItem(LS_KEY, JSON.stringify(EX)); } catch (e) {}
+        segs = build();
+        idx = Math.min(idx, segs.length - 1);
+        var s = segs[idx];
+        done = false; beeped = {};
+        remaining = running ? Math.min(remaining, s.secs) : s.secs;
+        if (running) endAt = Date.now() + remaining * 1000;
+        buildChips();
+        render();
+      }
+      function addExRow(e) {
+        var row = document.createElement("div");
+        row.className = "exrow";
+        var icon = document.createElement("input");
+        icon.className = "exicon"; icon.maxLength = 4; icon.placeholder = "Icon";
+        icon.value = e.icon || "💪";
+        var name = document.createElement("input");
+        name.className = "exnamein"; name.placeholder = "Name der Übung";
+        name.value = e.short || e.name || "";
+        var cue = document.createElement("input");
+        cue.className = "excue"; cue.placeholder = "Anweisung (z. B. Rücken an die Wand…)";
+        cue.value = e.cue || "";
+        var del = document.createElement("button");
+        del.className = "exdel"; del.textContent = "🗑";
+        del.setAttribute("aria-label", "Übung entfernen");
+        del.onclick = function () { row.remove(); };
+        row.appendChild(icon); row.appendChild(name); row.appendChild(cue); row.appendChild(del);
+        document.getElementById("exedit").appendChild(row);
+      }
+      function setEditMode(on) {
+        document.getElementById("exedit").style.display = on ? "" : "none";
+        document.getElementById("chips").style.display = on ? "none" : "";
+        ["exadd", "exsave", "excancel", "exreset"].forEach(function (id) {
+          document.getElementById(id).style.display = on ? "" : "none";
+        });
+        document.getElementById("exmanage").style.display = on ? "none" : "";
+        if (on) {
+          var box = document.getElementById("exedit");
+          box.innerHTML = "";
+          EX.forEach(addExRow);
+        }
+      }
+      document.getElementById("exmanage").onclick = function () { setEditMode(true); };
+      document.getElementById("excancel").onclick = function () { setEditMode(false); };
+      document.getElementById("exadd").onclick = function () { addExRow({ icon: "💪", short: "", cue: "" }); };
+      document.getElementById("exsave").onclick = function () {
+        var list = [];
+        document.getElementById("exedit").querySelectorAll(".exrow").forEach(function (r) {
+          var ins = r.querySelectorAll("input");
+          var icon = (ins[0].value || "").trim() || "💪";
+          var name = (ins[1].value || "").trim();
+          var cue = (ins[2].value || "").trim();
+          if (name) list.push({ icon: icon, short: name, name: name, cue: cue });
+        });
+        if (!list.length) { alert("Mindestens eine Übung mit Namen angeben."); return; }
+        saveEX(list);
+        setEditMode(false);
+      };
+      document.getElementById("exreset").onclick = function () {
+        saveEX(DEFAULT_EX.map(function (e) { return { short: e.short, icon: e.icon, name: e.name, cue: e.cue }; }));
+        setEditMode(false);
+      };
 
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", function () {

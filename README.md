@@ -19,6 +19,7 @@ funktionieren nicht von `file://`). Einfachster Weg: kostenlos über
 
 1. Dieses Verzeichnis in ein GitHub-Repo legen (z. B. `sehnen-timer`).
 2. Im Repo: **Settings → Pages → Source: Deploy from a branch → Branch `main`, Ordner `/ (root)`** → Save.
+   (Schon geschehen – Pages läuft bereits.)
 3. Auf dem Handy Chrome öffnen und die Pages-URL laden, z. B.
    `https://<github-user>.github.io/sehnen-timer/`
 4. Menü **⋮ → „App installieren"** (oder „Zum Startbildschirm hinzufügen").
@@ -32,6 +33,10 @@ funktionieren nicht von `file://`). Einfachster Weg: kostenlos über
 - Bildschirm bleibt während des Trainings wach (Wake Lock)
 - ⏮/⏭/↺ zum Springen und Neustart, Chips zum direkten Springen zu einer Übung
 - „Als Nächstes"-Vorschau und Gesamt-Fortschrittsbalken
+- **Übungen bearbeiten:** ✏️ „Übungen bearbeiten" → Icon/Name/Anweisung ändern,
+  neue Übung hinzufügen (＋), Übung löschen (🗑), „↺ Standard laden" für die
+  mitgelieferten 6 Übungen. Wird in `localStorage` gespeichert und über Neustarts
+  hinaus behalten.
 - Sicherheitshinweis im Footer (bei Beschwerden stoppen, ärztlich abklären)
 
 ## Hinweis zu „Widget"

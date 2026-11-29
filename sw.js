@@ -1,4 +1,4 @@
-var CACHE = "sehnen-timer-v1";
+var CACHE = "sehnen-timer-v2";
 var ASSETS = [
   "./",
   "./index.html",
