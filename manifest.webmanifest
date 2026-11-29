@@ -1,0 +1,19 @@
+{
+  "name": "Sehnen-Training · Isometrie-Timer",
+  "short_name": "Sehnen-Timer",
+  "description": "Isometrischer Halte-Timer für Sehnen-Training: 6 Übungen mit konfigurierbaren Halte-, Pausen- und Satz-Zeiten.",
+  "lang": "de",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

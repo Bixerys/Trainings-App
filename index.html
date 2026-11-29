@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#020617" />
+    <title>Sehnen-Training Timer</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="icon.svg" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Sehnen-Timer" />
+    <style>
+      :root {
+        font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+        background: #020617;
+        color: #e2e8f0;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body { min-height: 100vh; background: #020617; padding: env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom)); }
+      .wrap { max-width: 480px; margin: 0 auto; }
+      h1 { font-size: 20px; text-align: center; margin: 18px 0 4px; }
+      .sub { text-align: center; font-size: 12px; color: #94a3b8; margin-bottom: 16px; }
+      .cfg { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+      .cfgbox { background: #0f172a; border-radius: 14px; padding: 10px; text-align: center; }
+      .cfgbox .lbl { font-size: 10px; color: #94a3b8; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px; }
+      .btns { display: flex; justify-content: center; gap: 4px; }
+      .btns button { flex: 1; border: none; border-radius: 8px; padding: 7px 0; font-size: 13px; font-weight: 600; background: #1e293b; color: #cbd5e1; }
+      .btns button.on-h { background: #10b981; color: #020617; }
+      .btns button.on-r { background: #0ea5e9; color: #020617; }
+      .btns button.on-s { background: #f59e0b; color: #020617; }
+      .main { background: #0f172a; border-radius: 20px; padding: 20px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+      .kind { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; }
+      .icon { font-size: 44px; margin: 8px 0 2px; }
+      .exname { font-size: 17px; font-weight: 700; }
+      .exname small { color: #64748b; font-weight: 400; margin-left: 6px; }
+      .segtitle { font-size: 13px; color: #94a3b8; margin-bottom: 10px; }
+      .clock { font-size: 76px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+      .hold { color: #34d399; } .rest { color: #38bdf8; } .prep { color: #fbbf24; }
+      .bar { height: 6px; background: #1e293b; border-radius: 99px; overflow: hidden; margin-top: 14px; }
+      .bar > div { height: 100%; border-radius: 99px; transition: width .3s; }
+      .fill-h { background: #10b981; } .fill-r { background: #0ea5e9; } .fill-p { background: #f59e0b; }
+      .cue { font-size: 12px; color: #94a3b8; min-height: 2.5em; margin-top: 12px; line-height: 1.5; }
+      .ctrl { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 16px; }
+      .ctrl button { border: none; border-radius: 12px; background: #1e293b; color: #cbd5e1; font-size: 18px; padding: 10px 14px; }
+      #toggle { flex: 1; max-width: 220px; background: #10b981; color: #020617; font-size: 17px; font-weight: 800; padding: 14px 0; }
+      #toggle.run { background: #f59e0b; }
+      #toggle.fin { background: #059669; color: #fff; }
+      .meta { font-size: 11px; color: #64748b; margin-top: 14px; }
+      .total { height: 4px; background: #1e293b; border-radius: 99px; overflow: hidden; margin-top: 8px; }
+      .total > div { height: 100%; background: #64748b; }
+      .next { margin-top: 18px; }
+      .next .lbl { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: #64748b; margin-bottom: 6px; }
+      .nextrow { display: flex; justify-content: space-between; background: rgba(15,23,42,.6); border-radius: 10px; padding: 8px 12px; font-size: 13px; color: #cbd5e1; margin-bottom: 6px; }
+      .nextrow span:last-child { color: #64748b; font-variant-numeric: tabular-nums; }
+      .chips { margin-top: 18px; background: rgba(15,23,42,.6); border-radius: 14px; padding: 12px; }
+      .chips .lbl { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: #64748b; margin-bottom: 8px; }
+      .chiplist { display: flex; flex-wrap: wrap; gap: 6px; }
+      .chip { border: none; border-radius: 99px; padding: 7px 12px; font-size: 12px; background: #1e293b; color: #cbd5e1; font-weight: 600; }
+      .chip.on { background: #10b981; color: #020617; font-weight: 800; }
+      .safety { font-size: 10.5px; color: #64748b; margin-top: 12px; line-height: 1.6; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>Sehnen-Training · Isometrie-Timer</h1>
+      <div class="sub">3× pro Woche · 12 Wochen · „hold long, hold heavy"</div>
+
+      <div class="cfg">
+        <div class="cfgbox">
+          <div class="lbl">Halte-Dauer</div>
+          <div class="btns" id="cfgHold"></div>
+        </div>
+        <div class="cfgbox">
+          <div class="lbl">Pause</div>
+          <div class="btns" id="cfgRest"></div>
+        </div>
+        <div class="cfgbox">
+          <div class="lbl">Sätze/Übung</div>
+          <div class="btns" id="cfgSets"></div>
+        </div>
+      </div>
+
+      <div class="main">
+        <div class="kind" id="kind"></div>
+        <div class="icon" id="icon"></div>
+        <div class="exname" id="exname"></div>
+        <div class="segtitle" id="segtitle"></div>
+        <div class="clock" id="clock"></div>
+        <div class="bar"><div id="segbar"></div></div>
+        <p class="cue" id="cue"></p>
+        <div class="ctrl">
+          <button id="back" aria-label="Zurück">⏮</button>
+          <button id="toggle">Start</button>
+          <button id="skip" aria-label="Weiter">⏭</button>
+          <button id="reset" aria-label="Neustart">↺</button>
+        </div>
+        <div class="meta" id="meta"></div>
+        <div class="total"><div id="totalbar"></div></div>
+      </div>
+
+      <div class="next" id="nextbox">
+        <div class="lbl">Als Nächstes</div>
+        <div id="nextlist"></div>
+      </div>
+
+      <div class="chips">
+        <div class="lbl">Session-Ablauf · Übung antippen zum Springen</div>
+        <div class="chiplist" id="chips"></div>
+        <p class="safety">
+          Durchatmen, nicht pressen. Stechende Schmerzen, Brustschmerz oder Schwindel = sofort stoppen.
+          Bei Herz-, Blutdruck- oder Gelenkproblemen vorher ärztlich abklären.
+        </p>
+      </div>
+    </div>
+
+    <script>
+      var EX = [
+        { short: "Wall Hold", icon: "🧱", name: "Wall Hold (Wandsitz)",
+          cue: "Rücken an die Wand, Oberschenkel waagerecht, Knie ~90°. Durchatmen!" },
+        { short: "Calf Hold", icon: "🦵", name: "Heavy Calf Hold (Waden-Halt)",
+          cue: "Auf einer Stufe im mittleren Zehenstand, einbeinig oder mit Rucksack. Ferse frei." },
+        { short: "Push", icon: "🚪", name: "Türrahmen drücken (Push)",
+          cue: "Hände gegen den festen Türrahmen drücken, nichts bewegt sich, nahezu maximale Kraft." },
+        { short: "Pull", icon: "💪", name: "Türrahmen ziehen (Pull)",
+          cue: "Hände um den Türrahmen, mit voller Kraft zu dir ziehen, wie ein eingefrorener Rudern-Zug." },
+        { short: "Towel", icon: "🧻", name: "Handtuch auswringen",
+          cue: "Fest gerolltes Handtuch in entgegengesetzte Richtungen verdrehen. Handgelenke schonen!" },
+        { short: "Hang", icon: "🏋️", name: "Dead Hang",
+          cue: "An der Stange hängen, Arme gestreckt. Locker bleiben, weiteratmen." }
+      ];
+      var PREP = 15;
+      var cfg = { hold: 30, rest: 60, sets: 3 };
+      var idx = 0, remaining = 0, running = false, done = false;
+      var endAt = 0, ticker = null, beeped = {}, quiet = false;
+      var actx = null, wakeLock = null;
+
+      function build() {
+        var segs = [];
+        EX.forEach(function (ex) {
+          segs.push({ kind: "prep", ex: ex, title: "Bereit machen", secs: PREP });
+          for (var i = 0; i < cfg.sets; i++) {
+            segs.push({ kind: "hold", ex: ex, title: "Halten (Satz " + (i + 1) + "/" + cfg.sets + ")", secs: cfg.hold });
+            segs.push({ kind: "rest", ex: ex, title: i === cfg.sets - 1 ? "Pause, dann nächste Übung" : "Pause (Satz " + (i + 1) + " fertig)", secs: cfg.rest });
+          }
+        });
+        return segs;
+      }
+      var segs = build();
+
+      function beep(freq, dur, vol) {
+        try {
+          var Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!actx) actx = new Ctx();
+          if (actx.state === "suspended") actx.resume();
+          var o = actx.createOscillator(), g = actx.createGain();
+          o.frequency.value = freq; o.type = "sine";
+          g.gain.setValueAtTime(vol || 0.2, actx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + (dur || 0.12));
+          o.connect(g); g.connect(actx.destination);
+          o.start(); o.stop(actx.currentTime + (dur || 0.12));
+        } catch (e) {}
+      }
+      function buzz(p) {
+        try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {}
+      }
+      function setWake(on) {
+        try {
+          if (on && navigator.wakeLock) {
+            navigator.wakeLock.request("screen").then(function (w) { wakeLock = w; }).catch(function () {});
+          } else if (!on && wakeLock) {
+            wakeLock.release().catch(function () {});
+            wakeLock = null;
+          }
+        } catch (e) {}
+      }
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible" && running) setWake(true);
+      });
+      function fmt(s) {
+        s = Math.max(0, Math.ceil(s));
+        return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+      }
+      function seg() { return segs[Math.min(idx, segs.length - 1)]; }
+
+      function render() {
+        var s = seg(), ex = s.ex;
+        var kindTxt = s.kind === "hold" ? "Halten" : s.kind === "rest" ? "Pause" : "Bereit machen";
+        var kindEl = document.getElementById("kind");
+        kindEl.textContent = kindTxt;
+        kindEl.className = "kind " + s.kind;
+        document.getElementById("icon").textContent = ex.icon;
+        document.getElementById("exname").innerHTML =
+          ex.name + "<small>Übung " + (EX.indexOf(ex) + 1) + "/" + EX.length + "</small>";
+        document.getElementById("segtitle").textContent = s.title;
+        var clock = document.getElementById("clock");
+        clock.textContent = fmt(remaining);
+        clock.className = "clock " + s.kind;
+        var bar = document.getElementById("segbar");
+        var pct = s.secs ? Math.min(100, Math.max(0, ((s.secs - remaining) / s.secs) * 100)) : 100;
+        bar.style.width = pct + "%";
+        bar.className = s.kind === "hold" ? "fill-h" : s.kind === "rest" ? "fill-r" : "fill-p";
+        document.getElementById("cue").textContent = ex.cue;
+        var t = document.getElementById("toggle");
+        t.textContent = done ? "✓ Fertig" : running ? "Pause" : "Start";
+        t.className = done ? "fin" : running ? "run" : "";
+        var total = segs.reduce(function (a, x) { return a + x.secs; }, 0);
+        var before = segs.slice(0, idx).reduce(function (a, x) { return a + x.secs; }, 0);
+        var doneSecs = Math.min(total, before + (s.secs - remaining));
+        document.getElementById("meta").textContent =
+          "Gesamt: " + fmt(total) + " · verbleibend: " + fmt(total - doneSecs);
+        document.getElementById("totalbar").style.width = (total ? (doneSecs / total) * 100 : 0) + "%";
+
+        var nl = document.getElementById("nextlist");
+        nl.innerHTML = "";
+        segs.slice(idx + 1, idx + 4).forEach(function (n) {
+          var r = document.createElement("div");
+          r.className = "nextrow";
+          var sp = document.createElement("span");
+          sp.textContent = n.ex.icon + " " + n.ex.short + " · " + n.title;
+          var sp2 = document.createElement("span");
+          sp2.textContent = n.secs + "s";
+          r.appendChild(sp); r.appendChild(sp2); nl.appendChild(r);
+        });
+        document.getElementById("nextbox").style.display = idx + 1 < segs.length ? "" : "none";
+
+        var chips = document.getElementById("chips");
+        chips.querySelectorAll(".chip").forEach(function (c, i) {
+          c.className = "chip" + (EX.indexOf(s.ex) === i ? " on" : "");
+        });
+      }
+
+      function tick() {
+        var now = Date.now();
+        remaining = Math.max(0, (endAt - now) / 1000);
+        var w = Math.ceil(remaining);
+        if (running) {
+          var s = seg();
+          var startAt = s.kind === "hold" ? 5 : 3;
+          if (w <= startAt && w >= 1 && !beeped[idx + "-" + w]) {
+            beeped[idx + "-" + w] = 1;
+            if (s.kind === "hold" && w === 5) {
+              beep(520, 0.18, 0.25); setTimeout(function () { beep(520, 0.18, 0.25); }, 220);
+            } else beep(660, 0.1);
+          }
+          quiet = now - endAt > 1500;
+          while (running && endAt - now <= 50) finishSeg();
+          quiet = false;
+        }
+        render();
+      }
+      function finishSeg() {
+        if (!quiet) {
+          beep(990, 0.15); setTimeout(function () { beep(990, 0.15); }, 180);
+          buzz([90, 60, 90]);
+        }
+        if (idx + 1 >= segs.length) {
+          running = false; done = true; remaining = 0;
+          stopTicker(); setWake(false);
+        } else {
+          idx++;
+          endAt += segs[idx].secs * 1000;
+          remaining = segs[idx].secs;
+          beeped = {};
+          if (segs[idx].kind === "hold") {
+            setTimeout(function () { beep(880, 0.2); }, 350);
+            if (!quiet) buzz(40);
+          }
+        }
+      }
+      function startTicker() {
+        stopTicker();
+        ticker = setInterval(tick, 200);
+      }
+      function stopTicker() { if (ticker) { clearInterval(ticker); ticker = null; } }
+
+      document.getElementById("toggle").onclick = function () {
+        if (done) return;
+        running = !running;
+        if (running) {
+          beeped = {};
+          endAt = Date.now() + remaining * 1000;
+          startTicker();
+          setWake(true);
+        } else {
+          stopTicker();
+          setWake(false);
+        }
+        render();
+      };
+      document.getElementById("skip").onclick = function () {
+        if (idx + 1 >= segs.length) {
+          running = false; done = true; remaining = 0;
+          stopTicker(); setWake(false); render(); return;
+        }
+        idx++; remaining = segs[idx].secs; beeped = {};
+        if (running) endAt = Date.now() + remaining * 1000;
+        render();
+      };
+      document.getElementById("back").onclick = function () {
+        var i = Math.max(0, idx - 1);
+        idx = i; remaining = segs[i].secs; beeped = {};
+        if (running) endAt = Date.now() + remaining * 1000;
+        render();
+      };
+      document.getElementById("reset").onclick = function () {
+        running = false; done = false; idx = 0; remaining = segs[0].secs; beeped = {};
+        stopTicker(); setWake(false); render();
+      };
+
+      function buildCfg(id, values, key, cls) {
+        var box = document.getElementById(id);
+        box.innerHTML = "";
+        values.forEach(function (v) {
+          var b = document.createElement("button");
+          b.textContent = key === "sets" ? v : v + "s";
+          b.onclick = function () {
+            cfg[key] = v;
+            segs = build();
+            idx = Math.min(idx, segs.length - 1);
+            var s = segs[idx];
+            done = false;
+            beeped = {};
+            remaining = running ? Math.min(remaining, s.secs) : s.secs;
+            if (running) endAt = Date.now() + remaining * 1000;
+            box.querySelectorAll("button").forEach(function (x) { x.className = ""; });
+            b.className = cls;
+            render();
+          };
+          if (cfg[key] === v) b.className = cls;
+          box.appendChild(b);
+        });
+      }
+      buildCfg("cfgHold", [20, 30, 45], "hold", "on-h");
+      buildCfg("cfgRest", [45, 60, 90], "rest", "on-r");
+      buildCfg("cfgSets", [2, 3, 4], "sets", "on-s");
+
+      var chipBox = document.getElementById("chips").querySelector(".chiplist");
+      EX.forEach(function (e, i) {
+        var c = document.createElement("button");
+        c.className = "chip";
+        c.textContent = e.icon + " " + e.short;
+        c.onclick = function () {
+          var first = segs.findIndex(function (s) { return s.ex.short === e.short; });
+          idx = first; remaining = segs[first].secs; beeped = {}; done = false;
+          if (running) endAt = Date.now() + remaining * 1000;
+          render();
+        };
+        chipBox.appendChild(c);
+      });
+
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("sw.js").catch(function () {});
+        });
+      }
+
+      remaining = segs[0].secs;
+      render();
+    </script>
+  </body>
+</html>
